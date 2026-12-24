@@ -40,6 +40,7 @@ import { Separator } from '@/components/ui/separator';
 import { BackupRestoreDialog } from '@/components/project/BackupRestoreDialog';
 import { isCloudVersion } from '@/lib/utils';
 import { useRole } from '@/hooks/use-role';
+import { useSettingsStore } from '@/stores/useSettingsStore';
 
 interface HeaderBarProps {
   user: User | null;
@@ -84,6 +85,8 @@ export default function HeaderBar({
   const pathname = usePathname();
   const pageDropdownRef = useRef<HTMLDivElement>(null);
   const { isEditor, canManageSettings, canManageMembers } = useRole();
+  const jmeterEnabled = useSettingsStore((s) => s.settingsByKey.jmeter_enabled === true);
+  const jmeterUrl = useSettingsStore((s) => s.settingsByKey.jmeter_url as string | null);
   const editorSidebarTab = useEditorStore((s) => s.activeSidebarTab);
   const currentPageCollectionItemId = useEditorStore((s) => s.currentPageCollectionItemId);
   const storeCurrentPageId = useEditorStore((s) => s.currentPageId);
@@ -674,6 +677,16 @@ export default function HeaderBar({
 
         {/* Invite User */}
         {canManageMembers && <InviteUserButton />}
+
+        {/* Optional self-hosted JMeter shortcut */}
+        {jmeterEnabled && jmeterUrl && (
+          <Button size="sm" variant="secondary" asChild>
+            <a href={jmeterUrl} target="_blank" rel="noopener noreferrer">
+              <Icon name="activity" className="size-3.5 mr-1.5" />
+              JMeter
+            </a>
+          </Button>
+        )}
 
         <SaveStatusButton
           isSaving={isSaving}
