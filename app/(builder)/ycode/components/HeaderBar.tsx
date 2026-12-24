@@ -85,8 +85,8 @@ export default function HeaderBar({
   const pathname = usePathname();
   const pageDropdownRef = useRef<HTMLDivElement>(null);
   const { isEditor, canManageSettings, canManageMembers } = useRole();
-  const jmeterEnabled = useSettingsStore((s) => s.settingsByKey.jmeter_enabled === true);
-  const jmeterUrl = useSettingsStore((s) => s.settingsByKey.jmeter_url as string | null);
+  const stormEnabled = useSettingsStore((s) => s.settingsByKey.storm_enabled === true);
+  const stormUrl = useSettingsStore((s) => s.settingsByKey.storm_app_url as string | null);
   const editorSidebarTab = useEditorStore((s) => s.activeSidebarTab);
   const currentPageCollectionItemId = useEditorStore((s) => s.currentPageCollectionItemId);
   const storeCurrentPageId = useEditorStore((s) => s.currentPageId);
@@ -629,6 +629,14 @@ export default function HeaderBar({
               Forms
             </Button>
           )}
+          {stormEnabled && stormUrl && (
+            <Button size="sm" variant="ghost" asChild>
+              <a href={stormUrl} target="_blank" rel="noopener noreferrer">
+                <Icon name="zap" className="size-3.5 text-muted-foreground" />
+                Storm
+              </a>
+            </Button>
+          )}
         </div>
       </div>
 
@@ -677,16 +685,6 @@ export default function HeaderBar({
 
         {/* Invite User */}
         {canManageMembers && <InviteUserButton />}
-
-        {/* Optional self-hosted JMeter shortcut */}
-        {jmeterEnabled && jmeterUrl && (
-          <Button size="sm" variant="secondary" asChild>
-            <a href={jmeterUrl} target="_blank" rel="noopener noreferrer">
-              <Icon name="code" className="size-3.5 mr-1.5" />
-              JMeter
-            </a>
-          </Button>
-        )}
 
         <SaveStatusButton
           isSaving={isSaving}

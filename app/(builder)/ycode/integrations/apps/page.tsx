@@ -36,6 +36,7 @@ import {
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import Icon from '@/components/ui/icon';
 import Image from 'next/image';
+import stormLogo from '@/lib/apps/storm/logo.webp';
 import { toast } from 'sonner';
 
 import type { AppAuthor, AppCategory } from '@/lib/apps/registry';
@@ -230,46 +231,46 @@ export default function AppsPage() {
   const updateSetting = useSettingsStore((s) => s.updateSetting);
   const getSettingByKey = useSettingsStore((s) => s.getSettingByKey);
   const saveSettings = useSettingsStore((s) => s.saveSettings);
-  const savedJmeterEnabled = useSettingsStore((s) => s.settingsByKey.jmeter_enabled);
-  const savedJmeterUrl = useSettingsStore((s) => s.settingsByKey.jmeter_url);
+  const savedStormEnabled = useSettingsStore((s) => s.settingsByKey.storm_enabled);
+  const savedStormUrl = useSettingsStore((s) => s.settingsByKey.storm_app_url);
 
-  // Self-hosted tool shortcut settings
-  const [jmeterEnabled, setJmeterEnabled] = useState(savedJmeterEnabled === true);
-  const [jmeterUrl, setJmeterUrl] = useState(typeof savedJmeterUrl === 'string' ? savedJmeterUrl : '');
-  const [isSavingJmeter, setIsSavingJmeter] = useState(false);
+  // Storm app settings
+  const [stormEnabled, setStormEnabled] = useState(savedStormEnabled === true);
+  const [stormUrl, setStormUrl] = useState(typeof savedStormUrl === 'string' ? savedStormUrl : '');
+  const [isSavingStorm, setIsSavingStorm] = useState(false);
 
   useEffect(() => {
-    setJmeterEnabled(savedJmeterEnabled === true);
-    setJmeterUrl(typeof savedJmeterUrl === 'string' ? savedJmeterUrl : '');
-  }, [savedJmeterEnabled, savedJmeterUrl]);
+    setStormEnabled(savedStormEnabled === true);
+    setStormUrl(typeof savedStormUrl === 'string' ? savedStormUrl : '');
+  }, [savedStormEnabled, savedStormUrl]);
 
-  const isValidJmeterUrl = (() => {
-    if (!jmeterUrl.trim()) return false;
+  const isValidStormUrl = (() => {
+    if (!stormUrl.trim()) return false;
     try {
-      const parsed = new URL(jmeterUrl.trim());
+      const parsed = new URL(stormUrl.trim());
       return parsed.protocol === 'https:' || parsed.protocol === 'http:';
     } catch {
       return false;
     }
   })();
 
-  const handleSaveJmeterSettings = async () => {
-    if (jmeterEnabled && !isValidJmeterUrl) {
-      toast.error('Enter a valid JMeter URL before enabling the shortcut');
+  const handleSaveStormSettings = async () => {
+    if (stormEnabled && !isValidStormUrl) {
+      toast.error('Enter a valid Storm App URL before enabling Storm');
       return;
     }
 
-    setIsSavingJmeter(true);
+    setIsSavingStorm(true);
     const saved = await saveSettings({
-      jmeter_enabled: jmeterEnabled,
-      jmeter_url: jmeterUrl.trim(),
+      storm_enabled: stormEnabled,
+      storm_app_url: stormUrl.trim(),
     });
-    setIsSavingJmeter(false);
+    setIsSavingStorm(false);
 
     if (saved) {
-      toast.success('JMeter shortcut settings saved');
+      toast.success('Storm settings saved');
     } else {
-      toast.error('Failed to save JMeter shortcut settings');
+      toast.error('Failed to save Storm settings');
     }
   };
 
@@ -969,11 +970,25 @@ export default function AppsPage() {
   // =========================================================================
 
   // Derived data
-  const connectedApps = apps.filter((app) => app.connected);
+  const stormApp: AppWithStatus = {
+    id: 'storm',
+    name: 'Storm',
+    description: 'Run an automated network load stresser',
+    logo: stormLogo,
+    categories: ['popular', 'other'],
+    implemented: true,
+    connected: stormEnabled,
+    author: { name: 'Chris' },
+  };
+  const connectedApps = [
+    ...apps.filter((app) => app.connected),
+    ...(stormEnabled ? [stormApp] : []),
+  ];
   const connectedIds = new Set(connectedApps.map((app) => app.id));
-  const filteredApps = apps
-    .filter((app) => !connectedIds.has(app.id) && app.categories.includes(selectedCategory))
-    .sort((a, b) => Number(b.implemented) - Number(a.implemented));
+  const filteredApps = [
+    ...apps.filter((app) => !connectedIds.has(app.id) && app.categories.includes(selectedCategory)),
+    ...(!stormEnabled && stormApp.categories.includes(selectedCategory) ? [stormApp] : []),
+  ].sort((a, b) => Number(b.implemented) - Number(a.implemented));
 
   if (isLoading) {
     return (
@@ -994,47 +1009,6 @@ export default function AppsPage() {
         <p className="text-sm text-muted-foreground mb-6">
           Connect third-party apps and services to extend your website&apos;s functionality.
         </p>
-
-        {/* Self-hosted tools */}
-        <section className="mb-8 rounded-lg border p-4">
-          <div className="flex items-start justify-between gap-4">
-            <div className="min-w-0">
-              <FieldLegend>Self-hosted tools</FieldLegend>
-              <FieldDescription>
-                Add a shortcut to a tool hosted alongside your Ycode instance. When enabled, it appears in the builder header and opens in a new tab.
-              </FieldDescription>
-            </div>
-            <Switch
-              checked={jmeterEnabled}
-              onCheckedChange={setJmeterEnabled}
-              aria-label="Enable JMeter shortcut"
-            />
-          </div>
-
-          <Field className="mt-4">
-            <FieldLabel htmlFor="jmeter-url">JMeter URL</FieldLabel>
-            <Input
-              id="jmeter-url"
-              type="url"
-              value={jmeterUrl}
-              onChange={(e) => setJmeterUrl(e.target.value)}
-              placeholder="https://storm.example.com"
-            />
-            <FieldDescription>
-              Enter the public URL of your JMeter desktop. HTTPS is recommended. The shortcut only controls its visibility in the builder; it does not secure the JMeter service itself.
-            </FieldDescription>
-          </Field>
-
-          <div className="mt-4 flex justify-end">
-            <Button
-              size="sm"
-              onClick={handleSaveJmeterSettings}
-              disabled={isSavingJmeter || (jmeterEnabled && !isValidJmeterUrl)}
-            >
-              {isSavingJmeter ? 'Saving...' : 'Save shortcut'}
-            </Button>
-          </div>
-        </section>
 
         {/* Connected Apps Section */}
         {connectedApps.length > 0 && (
@@ -1182,6 +1156,60 @@ export default function AppsPage() {
                 </>
               );
             })()}
+
+            {selectedAppId === 'storm' && (
+              <>
+                <SheetHeader>
+                  <SheetTitle className="mr-auto">Storm</SheetTitle>
+                  <SheetDescription className="sr-only">
+                    Configure the Storm app shortcut in the Ycode builder.
+                  </SheetDescription>
+                </SheetHeader>
+
+                <div className="mt-6 space-y-6">
+                  <Field>
+                    <div className="flex items-center justify-between gap-4">
+                      <div className="space-y-1">
+                        <FieldLabel htmlFor="storm-enabled">Enable Storm</FieldLabel>
+                        <FieldDescription>
+                          Show Storm in the builder navigation after Forms.
+                        </FieldDescription>
+                      </div>
+                      <Switch
+                        id="storm-enabled"
+                        checked={stormEnabled}
+                        onCheckedChange={setStormEnabled}
+                        aria-label="Enable Storm"
+                      />
+                    </div>
+                  </Field>
+
+                  <Field>
+                    <FieldLabel htmlFor="storm-app-url">Storm App URL</FieldLabel>
+                    <Input
+                      id="storm-app-url"
+                      type="url"
+                      value={stormUrl}
+                      onChange={(e) => setStormUrl(e.target.value)}
+                      placeholder="https://storm.example.com"
+                    />
+                    <FieldDescription>
+                      Public URL of your Storm desktop. HTTPS is recommended. The builder shortcut controls visibility only; protect the Storm service separately.
+                    </FieldDescription>
+                  </Field>
+
+                  <div className="flex justify-end">
+                    <Button
+                      size="sm"
+                      onClick={handleSaveStormSettings}
+                      disabled={isSavingStorm || (stormEnabled && !isValidStormUrl)}
+                    >
+                      {isSavingStorm ? 'Saving...' : 'Save'}
+                    </Button>
+                  </div>
+                </div>
+              </>
+            )}
 
             {selectedAppId === 'airtable' && (
               <AirtableSettings
