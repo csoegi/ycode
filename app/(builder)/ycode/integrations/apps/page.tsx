@@ -229,6 +229,49 @@ export default function AppsPage() {
   const pathname = usePathname();
   const updateSetting = useSettingsStore((s) => s.updateSetting);
   const getSettingByKey = useSettingsStore((s) => s.getSettingByKey);
+  const saveSettings = useSettingsStore((s) => s.saveSettings);
+  const savedJmeterEnabled = useSettingsStore((s) => s.settingsByKey.jmeter_enabled);
+  const savedJmeterUrl = useSettingsStore((s) => s.settingsByKey.jmeter_url);
+
+  // Self-hosted tool shortcut settings
+  const [jmeterEnabled, setJmeterEnabled] = useState(savedJmeterEnabled === true);
+  const [jmeterUrl, setJmeterUrl] = useState(typeof savedJmeterUrl === 'string' ? savedJmeterUrl : '');
+  const [isSavingJmeter, setIsSavingJmeter] = useState(false);
+
+  useEffect(() => {
+    setJmeterEnabled(savedJmeterEnabled === true);
+    setJmeterUrl(typeof savedJmeterUrl === 'string' ? savedJmeterUrl : '');
+  }, [savedJmeterEnabled, savedJmeterUrl]);
+
+  const isValidJmeterUrl = (() => {
+    if (!jmeterUrl.trim()) return false;
+    try {
+      const parsed = new URL(jmeterUrl.trim());
+      return parsed.protocol === 'https:' || parsed.protocol === 'http:';
+    } catch {
+      return false;
+    }
+  })();
+
+  const handleSaveJmeterSettings = async () => {
+    if (jmeterEnabled && !isValidJmeterUrl) {
+      toast.error('Enter a valid JMeter URL before enabling the shortcut');
+      return;
+    }
+
+    setIsSavingJmeter(true);
+    const saved = await saveSettings({
+      jmeter_enabled: jmeterEnabled,
+      jmeter_url: jmeterUrl.trim(),
+    });
+    setIsSavingJmeter(false);
+
+    if (saved) {
+      toast.success('JMeter shortcut settings saved');
+    } else {
+      toast.error('Failed to save JMeter shortcut settings');
+    }
+  };
 
   // App list state
   const [apps, setApps] = useState<AppWithStatus[]>([]);
@@ -951,6 +994,47 @@ export default function AppsPage() {
         <p className="text-sm text-muted-foreground mb-6">
           Connect third-party apps and services to extend your website&apos;s functionality.
         </p>
+
+        {/* Self-hosted tools */}
+        <section className="mb-8 rounded-lg border p-4">
+          <div className="flex items-start justify-between gap-4">
+            <div className="min-w-0">
+              <FieldLegend>Self-hosted tools</FieldLegend>
+              <FieldDescription>
+                Add a shortcut to a tool hosted alongside your Ycode instance. When enabled, it appears in the builder header and opens in a new tab.
+              </FieldDescription>
+            </div>
+            <Switch
+              checked={jmeterEnabled}
+              onCheckedChange={setJmeterEnabled}
+              aria-label="Enable JMeter shortcut"
+            />
+          </div>
+
+          <Field className="mt-4">
+            <FieldLabel htmlFor="jmeter-url">JMeter URL</FieldLabel>
+            <Input
+              id="jmeter-url"
+              type="url"
+              value={jmeterUrl}
+              onChange={(e) => setJmeterUrl(e.target.value)}
+              placeholder="https://storm.example.com"
+            />
+            <FieldDescription>
+              Enter the public URL of your JMeter desktop. HTTPS is recommended. The shortcut only controls its visibility in the builder; it does not secure the JMeter service itself.
+            </FieldDescription>
+          </Field>
+
+          <div className="mt-4 flex justify-end">
+            <Button
+              size="sm"
+              onClick={handleSaveJmeterSettings}
+              disabled={isSavingJmeter || (jmeterEnabled && !isValidJmeterUrl)}
+            >
+              {isSavingJmeter ? 'Saving...' : 'Save shortcut'}
+            </Button>
+          </div>
+        </section>
 
         {/* Connected Apps Section */}
         {connectedApps.length > 0 && (
