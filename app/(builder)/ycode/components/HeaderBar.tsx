@@ -682,7 +682,7 @@ export default function HeaderBar({
         {jmeterEnabled && jmeterUrl && (
           <Button size="sm" variant="secondary" asChild>
             <a href={jmeterUrl} target="_blank" rel="noopener noreferrer">
-              <Icon name="activity" className="size-3.5 mr-1.5" />
+              <Icon name="code" className="size-3.5 mr-1.5" />
               JMeter
             </a>
           </Button>
