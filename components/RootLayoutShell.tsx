@@ -2,10 +2,14 @@ import React from 'react';
 import type { Metadata } from 'next';
 import DarkModeProvider from '@/components/DarkModeProvider';
 import { htmlDirFromLang } from '@/lib/html-lang';
+import { getYcodeAssetBaseUrl } from '@/lib/url-utils';
 
 export const defaultMetadata: Metadata = {
   title: 'Ycode - Visual Website Builder',
   description: 'Self-hosted visual website builder',
+  icons: {
+    icon: `${getYcodeAssetBaseUrl() || ''}/icon.svg`,
+  },
 };
 
 interface RootLayoutShellProps {
