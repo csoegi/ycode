@@ -100,10 +100,9 @@ export async function generateSiteMetadata(): Promise<Metadata> {
     const metadata: Metadata = { ...ycodeGeneratorMetadata };
 
     if (globalSettings.faviconUrl || globalSettings.webClipUrl) {
-      metadata.icons = {};
-      if (globalSettings.faviconUrl) {
-        metadata.icons.icon = globalSettings.faviconUrl;
-      }
+      metadata.icons = {
+        icon: globalSettings.faviconUrl || defaultMetadata.icons?.icon,
+      };
       if (globalSettings.webClipUrl) {
         metadata.icons.apple = globalSettings.webClipUrl;
       }
