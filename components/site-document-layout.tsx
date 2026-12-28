@@ -6,6 +6,7 @@ import RootLayoutShell, { defaultMetadata } from '@/components/RootLayoutShell';
 import { composeDocumentBodyClassName } from '@/lib/body-classes';
 import { setDocumentPathname } from '@/lib/document-path';
 import { fetchGlobalPageSettings } from '@/lib/generate-page-metadata';
+import { getYcodeAssetBaseUrl } from '@/lib/url-utils';
 import { renderRootLayoutHeadCode } from '@/lib/parse-head-html';
 import { resolvePageDocumentChrome } from '@/lib/resolve-page-head-code';
 import { runWithYcodeStamp } from '@/lib/ycode-html-comment';
@@ -101,7 +102,7 @@ export async function generateSiteMetadata(): Promise<Metadata> {
 
     if (globalSettings.faviconUrl || globalSettings.webClipUrl) {
       metadata.icons = {
-        icon: globalSettings.faviconUrl || defaultMetadata.icons?.icon,
+        icon: globalSettings.faviconUrl || `${getYcodeAssetBaseUrl() || ''}/icon.svg`,
       };
       if (globalSettings.webClipUrl) {
         metadata.icons.apple = globalSettings.webClipUrl;
