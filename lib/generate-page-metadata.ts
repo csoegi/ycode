@@ -21,7 +21,7 @@ import { buildSvgDataUrl, getAssetProxyUrl } from '@/lib/asset-utils';
 import { generateColorVariablesCss } from '@/lib/repositories/colorVariableRepository';
 import { buildPageHreflangAlternates, type HreflangAlternate } from '@/lib/hreflang-utils';
 import { getTranslatedAssetId, getTranslatedText, keyTranslations } from '@/lib/locale-runtime';
-import { buildAbsolutePageUrl, getSiteBaseUrl } from '@/lib/url-utils';
+import { absolutizeYcodeAssetUrl, buildAbsolutePageUrl, getSiteBaseUrl, getYcodeAssetBaseUrl } from '@/lib/url-utils';
 
 /**
  * Global page render settings fetched once per page render
@@ -81,7 +81,7 @@ export interface GenerateMetadataOptions {
  */
 function resolveIconAssetUrl(asset: Asset): string | null {
   const proxyOrPublic = getAssetProxyUrl(asset) || asset.public_url || null;
-  if (proxyOrPublic) return proxyOrPublic;
+  if (proxyOrPublic) return absolutizeYcodeAssetUrl(proxyOrPublic);
 
   if (asset.mime_type === 'image/svg+xml' && asset.content) {
     return buildSvgDataUrl(asset.content, asset.width, asset.height);
@@ -353,9 +353,12 @@ export async function generatePageMetadata(
   }
 
   // Add custom favicon and web clip (apple-touch-icon) — applies to preview too.
-  // Default favicon is handled by app/icon.svg
+  // The default icon is served from /public/icon.svg and is explicitly
+  // absolute so it also works when a published page is rendered on another origin.
   if (seoSettings.faviconUrl || seoSettings.webClipUrl) {
-    metadata.icons = {};
+    metadata.icons = {
+      icon: seoSettings.faviconUrl || `${getYcodeAssetBaseUrl() || ''}/icon.svg`,
+    };
     if (seoSettings.faviconUrl) {
       metadata.icons.icon = seoSettings.faviconMimeType
         ? { url: seoSettings.faviconUrl, type: seoSettings.faviconMimeType }
